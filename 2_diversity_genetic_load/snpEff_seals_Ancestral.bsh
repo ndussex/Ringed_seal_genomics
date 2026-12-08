@@ -1,0 +1,84 @@
+#!/bin/bash -l
+#SBATCH -A accnt
+#SBATCH -p shared
+#SBATCH --ntasks=2
+#SBATCH -t 0-01:00:00
+#SBATCH -J snpEff_seal
+
+set -euo pipefail
+
+ml PDC bioinfo-tools
+# module load snpEff/4.3t
+
+# --- Usage ---
+
+#cd /cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff/vcfs_85seals
+#for vcf in *.vcf.gz; do
+#  sbatch /cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff/snpEff_seals_Ancestral.bsh   "${vcf%.vcf.gz}"
+#done
+
+
+# -------- Paths --------
+BASE=/cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff
+VCFDIR=${BASE}/vcfs_85seals
+OUTDIR=${VCFDIR}/results
+CONFIG=${BASE}/snpEff.config
+SNPEFF_HOME=/sw/apps/bioinfo/snpEff/4.3t/rackham
+
+# -------- Input --------
+SAMPLE=$1
+VCF=${VCFDIR}/${SAMPLE}.vcf.gz
+
+mkdir -p "${OUTDIR}/${SAMPLE}"
+cd "${OUTDIR}/${SAMPLE}"
+
+# -------- snpEff --------
+java -Xmx4g \
+  -jar ${SNPEFF_HOME}/snpEff.jar \
+  -c "${CONFIG}" \
+  -treatAllAsProteinCoding \
+  -no-intergenic \
+  -no-intron \
+  -v -d -lof \
+  AncSeal_v1 \
+  "${VCF}" \
+  > ${SAMPLE}.ann.vcf \
+  -csvStats ${SAMPLE}_stats.csv \
+  | tee ${SAMPLE}.log
+
+# -------- QC --------
+java -Xmx4g \
+  -jar ${SNPEFF_HOME}/SnpSift.jar vcfCheck \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann.vcfCheck.txt
+
+# -------- Filters --------
+java -Xmx4g -jar ${SNPEFF_HOME}/SnpSift.jar filter \
+  "(countHom() = 1)" \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann_hom.vcf
+
+java -Xmx4g -jar ${SNPEFF_HOME}/SnpSift.jar filter \
+  "(countHet() = 1)" \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann_het.vcf
+
+java -Xmx4g -jar ${SNPEFF_HOME}/SnpSift.jar filter \
+  "ANN[0].IMPACT has 'HIGH'" \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann_high.vcf
+
+java -Xmx4g -jar ${SNPEFF_HOME}/SnpSift.jar filter \
+  "ANN[0].IMPACT has 'MODERATE'" \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann_moderate.vcf
+
+java -Xmx4g -jar ${SNPEFF_HOME}/SnpSift.jar filter \
+  "ANN[0].IMPACT has 'LOW'" \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann_low.vcf
+
+java -Xmx4g -jar ${SNPEFF_HOME}/SnpSift.jar filter \
+  "ANN[0].EFFECT has 'synonymous_variant'" \
+  ${SAMPLE}.ann.vcf \
+  > ${SAMPLE}.ann_syn.vcf
