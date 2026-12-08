@@ -14,16 +14,16 @@ ml PDC bioinfo-tools
 
 #cd SNPeff/vcfs_85seals
 #for vcf in *.vcf.gz; do
-#  sbatch npEff_seals_Ancestral.bsh   "${vcf%.vcf.gz}"
+#  sbatch snpEff.bsh   "${vcf%.vcf.gz}"
 #done
 
 
 # -------- Paths --------
-BASE=/cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff
+BASE=/Ringed_seal/SNPeff
 VCFDIR=${BASE}/vcfs_85seals
 OUTDIR=${VCFDIR}/results
 CONFIG=${BASE}/snpEff.config
-SNPEFF_HOME=/sw/apps/bioinfo/snpEff/4.3t/rackham
+SNPEFF_HOME=/SNPeff_dir
 
 # -------- Input --------
 SAMPLE=$1
