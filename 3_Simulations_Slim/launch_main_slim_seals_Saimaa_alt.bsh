@@ -1,0 +1,62 @@
+#!/bin/bash
+#SBATCH -A hpc2n2026-087
+#SBATCH -c 1
+#SBATCH --mem=50G
+#SBATCH -t 0-10:00:00
+#SBATCH -J Saimaa_new
+#SBATCH --output=logs/%x_%j.out
+
+#dir:
+#/proj/nobackup/hpc2nstor2025-079/Lion_project_GS/analyses/SLIM
+
+mkdir -p logs
+mkdir -p output
+
+#ml bioinfo-tools SLiM/4.0.1
+module load GCCcore/13.2.0 GCC/14.2.0
+
+slim_path='/proj/nobackup/hpc2nstor2025-079/Lion_project_GS/analyses/SLIM/SLiM-4.3/build'
+
+#Usage
+######
+#for S in $(shuf -i 1-100000 -n 1); do for K_2200 in 500 1000 250; do echo "Running with K_2200 ==" ${K_2200}:; sbatch launch_main_slim_seals_Saimaa.bsh $S $K_2200; echo; done;done
+
+
+seed=$1
+K_2200=$2
+echo 'Running with seed=' $1 'K_2200=' $2
+
+ANC=250000
+K_20KyBP=20000
+K_15KyBP=10000
+K_10KyBP=4000
+K_2KyBP=4000
+K_1775=1000
+K_1950=500
+K_1980=150
+K_2000=300
+K_PRES=500
+sampleSize=50
+
+
+BURNIN_IN='burnin_output_no_neutral_250K_200Kcycles_run2.trees'
+OUT_FILE="output/Saimaa_K_2200=${K_2200}_seed=${seed}.csv"
+
+${slim_path}/slim \
+  -s ${seed} \
+  -d ANC=${ANC} \
+  -d K_20KyBP=${K_20KyBP} \
+  -d K_15KyBP=${K_15KyBP} \
+  -d K_10KyBP=${K_10KyBP} \
+  -d K_2KyBP=${K_2KyBP} \
+  -d K_1775=${K_1775} \
+  -d K_1950=${K_1950} \
+  -d K_1980=${K_1980} \
+  -d K_2000=${K_2000} \
+  -d K_PRES=${K_PRES} \
+  -d K_2200=${K_2200} \
+  -d sampleSize=${sampleSize} \
+  -d "BURNIN_IN='${BURNIN_IN}'" \
+  -d "Out='${OUT_FILE}'" \
+  Seals_main_Saimaa_v4.0.1_no_neutral_alt.slim
+
