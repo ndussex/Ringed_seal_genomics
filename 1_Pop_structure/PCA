@@ -1,1 +1,12 @@
-xxxx
+# run pcandsd
+#############
+
+
+IN="results/angsd/Ringed_seals.thin1M.beagle.gz"
+OUT="results/pcangsd/Ringed_seals.thin1M.beagle.pcaAngsd"
+
+mkdir -p logs results/pcangsd
+
+module load PDCOLD/23.12 pcangsd
+
+pcangsd --beagle "$IN" --o "$OUT" --threads 40 --iter 1000 --tree --filter keep_pcangsd.txt
