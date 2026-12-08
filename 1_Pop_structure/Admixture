@@ -42,7 +42,18 @@ for i in $(seq 1 17); do zcat results/angsd/Ringed_seals_chunk${i}.mafs.gz | tai
 gzip Ringed_seals.mafs
 
 
-# 3. run NGSADMIX
+# 3. thin beagle file
+###########################
+
+
+IN="results/angsd/Ringed_seals.beagle.gz"
+OUT="results/angsd/Ringed_seals.thin1M.beagle.gz"
+zcat "$IN" | awk 'NR==1 {print; next} (NR-1)%56==0' | gzip > "$OUT"
+echo "Sites retained:"
+zcat "$OUT" | tail -n +2 | wc -l
+
+
+# 4. run NGSADMIX
 ###########################
 
 # ── User configuration ─────────────────────────────────────────────────────────
