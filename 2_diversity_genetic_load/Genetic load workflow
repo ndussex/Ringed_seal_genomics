@@ -1,0 +1,16 @@
+# 1. Ancestral reference and polarisation
+
+See 'Ancestral_genome_and_polarisation.sh'
+
+
+# 2. SNPeff database preparation
+
+
+# 3. run SNPeff
+
+See 'snpEff_seals_Ancestral.bsh'
+
+#cd SNPeff/vcfs_85seals
+#for vcf in *.vcf.gz; do
+#  sbatch npEff_seals_Ancestral.bsh   "${vcf%.vcf.gz}"
+#done
