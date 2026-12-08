@@ -1,16 +1,92 @@
 # 1. Ancestral reference and polarisation
+#########################################
 
 See 'Ancestral_genome_and_polarisation.sh'
 
 
 # 2. SNPeff database preparation
+################################
+
+cd Reference
+
+annotation='P.hispida.gff'
+REF='P.hispida.fa'
+
+ml bowtie cufflinks/2.2.1
+
+gffread $annotation --no-pseudo  -F -J -g $REF -y P.hispida_prot.fa -w P.hispida_exons.fa -o P.hispida_no_STOP.gff 
+
+### 2.1 copy and modify snpEff.config file 
+
+cd SNPeff
+scp /sw/apps/bioinfo/snpEff/4.3t/rackham/snpEff.config .
+
+nano snpEff.config
+#add this, just under the mouse genome (first few genomes listed):
+
+# AncSeal genome, version AncSeal_v1
+AncSeal_v1.genome : AncSeal
+
+#also add this at the top:
+data.dir = SNPeff/data
+
+
+### 2.2 add the data to this working dir:
+
+my_gff='P.hispida_no_STOP.gff'
+my_genes='P.hispida_exons.fa'
+my_proteins='P.hispida_prot.fa'
+
+	##########################
+	### create my data dir ###
+	##########################
+	mkdir data
+	cd data
+	mkdir AncSeal_v1 #annotation
+	cd AncSeal_v1
+	scp $my_gff .
+	scp $my_proteins .
+		
+	mv P.hispida_no_STOP.gff annotation.gff
+	mv P.hispida_prot.fa protein.fa
+	
+	#add seq. at the bottom of the annotation
+	cat annotation.gff > genes.gff
+	echo "###"  >> genes.gff
+	echo "##FASTA"  >> genes.gff
+	cat $my_genes  >> genes.gff
+	
+	#convert to gtf
+	gffread genes.gff -T -o genes.gtf
+	
+		      
+	############################
+	### create my genome dir ###
+	############################
+	cd ..
+	mkdir genomes
+	cd genomes
+
+	ANC_REF='Ancestral_seal_mapped_P.hispida.fa'
+
+	grep '>' $ANC_REF | wc -l
+	#17
+		
+	ln -s $ANC_REF AncSeal_v1.fa
+	
+### 2.3 create database
+snpEff=/sw/apps/bioinfo/snpEff/4.3t/rackham/
+cd /cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff
+
+	java -Xmx8g -jar $snpEff/snpEff.jar build -gtf22 -v AncSeal_v1 -treatAllAsProteinCoding > database_log
 
 
 # 3. run SNPeff
+###############
 
 See 'snpEff_seals_Ancestral.bsh'
 
 #cd SNPeff/vcfs_85seals
 #for vcf in *.vcf.gz; do
-#  sbatch npEff_seals_Ancestral.bsh   "${vcf%.vcf.gz}"
+#  sbatch snpEff.bsh   "${vcf%.vcf.gz}"
 #done
