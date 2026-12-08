@@ -1,1 +1,81 @@
-xxx
+#!/bin/bash
+#SBATCH -A accnt
+#SBATCH -J ngsadmix_K${K}_rep${REP}
+#SBATCH -p shared
+#SBATCH -c 1
+#SBATCH --mem=40G
+#SBATCH -t 2:00:00
+#SBATCH --output=logs/ngsadmix_K%a_%j.out
+#SBATCH --error=logs/ngsadmix_K%a_%j.err
+#SBATCH --array=1-70          # 7 K values × 7 replicates = 49 jobs
+
+
+# 1. run ANGSD per scaffold
+###########################
+
+BAM_LIST="84_Seals.txt"
+REF='/cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/Reference/P.hispida.upper.fasta'
+N_IND=$(wc -l < "$BAM_LIST")
+MIN_IND=$(awk -v n="$N_IND" 'BEGIN{printf "%d", int(n*0.95+0.5)}')   # adjust to your intent
+
+mkdir -p logs results/angsd
+module load bioinfo-tools ANGSD/0.940
+
+angsd -bam "$BAM_LIST" -ref "$REF" \
+  -rf regions/chunk_${SLURM_ARRAY_TASK_ID}.txt \
+  -out results/angsd/Ringed_seals_chunk${SLURM_ARRAY_TASK_ID} \
+  -nThreads $SLURM_NTASKS \
+  -remove_bads 1 -uniqueOnly 1 -only_proper_pairs 1 \
+  -minMapQ 25 -minQ 30 \
+  -GL 1 -doGlf 2 -doMajorMinor 1 -doMaf 1 -SNP_pval 1e-6 -minInd "$MIN_IND"
+
+# 2. merge beagle files
+###########################
+
+zcat results/angsd/Ringed_seals_chunk1.beagle.gz | head -1 > merged.beagle
+for i in $(seq 1 17); do zcat results/angsd/Ringed_seals_chunk${i}.beagle.gz | tail -n +2; done >> Ringed_seals.beagle
+gzip Ringed_seals.beagle
+
+
+zcat results/angsd/Ringed_seals_chunk1.mafs.gz | head -1 > merged.mafs
+for i in $(seq 1 17); do zcat results/angsd/Ringed_seals_chunk${i}.mafs.gz | tail -n +2; done >> Ringed_seals.mafs
+gzip Ringed_seals.mafs
+
+
+# 3. run NGSADMIX
+###########################
+
+# ── User configuration ─────────────────────────────────────────────────────────
+BEAGLE="results/angsd/Ringed_seals.thin1M.beagle.gz"
+OUT_DIR="results/ngsadmix/Ringed_seals_thin1M"
+K_MIN=2
+K_MAX=9
+N_REPS=6       # Replicates per K value
+THREADS=14
+SEED_BASE=42   # Base random seed (incremented per replicate)
+# ──────────────────────────────────────────────────────────────────────────────
+
+mkdir -p logs "$OUT_DIR"
+
+module load bioinfo-tools NGSadmix
+
+# Map SLURM array index → (K, replicate)
+# Array indices 1–49 cover K=2..8 × rep=1..7
+ARRAY_ID=$SLURM_ARRAY_TASK_ID
+K_IDX=$(( (ARRAY_ID - 1) / N_REPS ))
+REP=$(( (ARRAY_ID - 1) % N_REPS + 1 ))
+K=$(( K_MIN + K_IDX ))
+
+SEED=$(( SEED_BASE + ARRAY_ID ))
+OUT_PREFIX="${OUT_DIR}/K${K}_rep${REP}"
+
+echo "Running NGSadmix: K=${K}, replicate=${REP}, seed=${SEED}"
+
+NGSadmix \
+    -likes "$BEAGLE" \
+    -K "$K" \
+    -o "$OUT_PREFIX" \
+    -seed "$SEED" \
+    -P "$THREADS"
+
+echo "Done: K=${K}, rep=${REP} → ${OUT_PREFIX}.qopt"
