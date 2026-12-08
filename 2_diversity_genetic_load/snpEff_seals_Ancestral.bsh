@@ -12,9 +12,9 @@ ml PDC bioinfo-tools
 
 # --- Usage ---
 
-#cd /cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff/vcfs_85seals
+#cd SNPeff/vcfs_85seals
 #for vcf in *.vcf.gz; do
-#  sbatch /cfs/klemming/projects/snic/naiss2023-23-140/Ongoing_projects/Ringed_seal/SNPeff/snpEff_seals_Ancestral.bsh   "${vcf%.vcf.gz}"
+#  sbatch npEff_seals_Ancestral.bsh   "${vcf%.vcf.gz}"
 #done
 
 
